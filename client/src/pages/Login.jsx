@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { api } from '../api.js';
+import { api, LETTERS } from '../api.js';
+import { Logo } from '../App.jsx';
+
+// The answer sheet drawn on the left panel: which option is marked on each row
+const SHEET = [1, 3, 0, 2, 1];
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -26,28 +30,53 @@ export default function Login() {
   }
 
   return (
-    <div className="center-screen">
-      <form className="card narrow" onSubmit={handleSubmit}>
-        <div className="brand big">
-          Skill<span>Check</span>
+    <div className="split">
+      <section className="split-art">
+        <Logo light />
+        <div className="split-copy">
+          <h1>Screening tests your Claude writes. We host, time and score them.</h1>
+          <p>
+            Ask Claude for a test in plain words. It lands here as a draft. You check it, publish it and
+            share one link. Every candidate is scored the moment they submit.
+          </p>
         </div>
-        <p className="muted">Hiring tests written by your Claude. Hosted and scored by us.</p>
+        <div className="sheet" aria-hidden="true">
+          {SHEET.map((marked, row) => (
+            <div className="sheet-row" key={row}>
+              <span className="sheet-num">{row + 1}</span>
+              {LETTERS.slice(0, 4).map((letter, i) => (
+                <span key={letter} className={`bubble ${i === marked ? 'bubble-marked' : ''}`}>{letter}</span>
+              ))}
+            </div>
+          ))}
+          <div className="sheet-score">
+            <span>Score</span>
+            <strong>82%</strong>
+          </div>
+        </div>
+      </section>
 
-        <label>
-          Email
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
-        </label>
-        <label>
-          Password
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </label>
+      <section className="split-form">
+        <form className="form-panel" onSubmit={handleSubmit}>
+          <h2>Sign in</h2>
+          <p className="muted">Recruiter workspace</p>
 
-        {error && <p className="error">{error}</p>}
+          <label>
+            Email
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus autoComplete="username" />
+          </label>
+          <label>
+            Password
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+          </label>
 
-        <button className="btn btn-primary full" disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
-        </button>
-      </form>
+          {error && <p className="alert alert-error">{error}</p>}
+
+          <button className="btn btn-primary btn-block" disabled={busy}>
+            {busy ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+      </section>
     </div>
   );
 }

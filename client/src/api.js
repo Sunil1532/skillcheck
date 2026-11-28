@@ -26,6 +26,21 @@ export function formatDuration(totalSeconds) {
   return `${m}m ${s}s`;
 }
 
+// "just now", "5 min ago", "3 h ago", "2 days ago"
+export function timeAgo(date) {
+  const seconds = Math.round((Date.now() - new Date(date).getTime()) / 1000);
+  if (seconds < 60) return 'just now';
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  return `${days} day${days === 1 ? '' : 's'} ago`;
+}
+
+// Option letters shown on answer bubbles: A, B, C...
+export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
 // Copies text and reports whether it worked
 export async function copyText(text) {
   try {

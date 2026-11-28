@@ -83,14 +83,57 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Recruiter routes (login required)
 // ------------------------------------------------------------------
 
-// GET /api/tests — all tests, newest first, with how many candidates took each
+// Per-test candidate stats: how many took it, how many passed, average score
+async function statsByTest() {
+  const rows = await Attempt.aggregate([
+    {
+      $group: {
+        _id: '$test',
+        count: { $sum: 1 },
+        passed: { $sum: { $cond: ['$passed', 1, 0] } },
+        avgPercent: { $avg: '$percent' },
+      },
+    },
+  ]);
+  return new Map(rows.map((r) => [r._id.toString(), r]));
+}
+
+// GET /api/tests — all tests, newest first, with candidate stats for each
 apiRouter.get('/tests', requireAuth, async (req, res) => {
   const tests = await Test.find().sort({ updatedAt: -1 });
-  const counts = await Attempt.aggregate([
-    { $group: { _id: '$test', count: { $sum: 1 } } },
+  const stats = await statsByTest();
+  res.json(
+    tests.map((t) => {
+      const s = stats.get(t._id.toString());
+      return {
+        ...testSummary(t, s?.count || 0),
+        passedCount: s?.passed || 0,
+        avgPercent: s ? Math.round(s.avgPercent) : null,
+      };
+    })
+  );
+});
+
+// GET /api/overview — totals for the dashboard + the latest candidates across all tests
+apiRouter.get('/overview', requireAuth, async (req, res) => {
+  const [testCount, liveCount, candidateCount, passedCount, recent] = await Promise.all([
+    Test.countDocuments(),
+    Test.countDocuments({ status: 'published' }),
+    Attempt.countDocuments(),
+    Attempt.countDocuments({ passed: true }),
+    Attempt.find().sort({ submittedAt: -1 }).limit(8).populate('test', 'title'),
   ]);
-  const countByTest = new Map(counts.map((c) => [c._id.toString(), c.count]));
-  res.json(tests.map((t) => testSummary(t, countByTest.get(t._id.toString()) || 0)));
+  res.json({
+    testCount,
+    liveCount,
+    candidateCount,
+    passRate: candidateCount ? Math.round((passedCount / candidateCount) * 100) : null,
+    recent: recent.map((a) => ({
+      ...attemptSummary(a),
+      testId: a.test?._id?.toString() || null,
+      testTitle: a.test?.title || 'Deleted test',
+    })),
+  });
 });
 
 // GET /api/tests/:id — one full test, including correct answers (recruiter only)
