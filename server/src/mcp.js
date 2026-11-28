@@ -5,7 +5,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { Test } from './models/Test.js';
 import { Attempt } from './models/Attempt.js';
-import { testSummary, attemptSummary, shareUrl } from './api.js';
+import { testSummary, attemptSummary, shareUrl, baseUrl } from './api.js';
 
 // ------------------------------------------------------------------
 // Small helpers for tool replies
@@ -31,7 +31,7 @@ function describeError(err) {
 }
 
 function editUrl(test) {
-  return `${process.env.BASE_URL}/tests/${test._id}/edit`;
+  return `${baseUrl()}/tests/${test._id}/edit`;
 }
 
 async function findTest(testId) {

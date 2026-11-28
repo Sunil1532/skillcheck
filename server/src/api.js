@@ -12,8 +12,13 @@ export const apiRouter = Router();
 // ------------------------------------------------------------------
 
 // Public link a candidate opens to take the test
+// BASE_URL without any trailing slash, so links never contain "//"
+export function baseUrl() {
+  return String(process.env.BASE_URL || '').replace(/\/+$/, '');
+}
+
 export function shareUrl(test) {
-  return `${process.env.BASE_URL}/t/${test.shareId}`;
+  return `${baseUrl()}/t/${test.shareId}`;
 }
 
 // Short summary of a test, used in lists
@@ -200,7 +205,7 @@ apiRouter.patch('/attempts/:id', requireAuth, async (req, res) => {
 
 // GET /api/connection — the MCP link shown on the dashboard for connecting Claude
 apiRouter.get('/connection', requireAuth, (req, res) => {
-  res.json({ mcpUrl: `${process.env.BASE_URL}/mcp?key=${process.env.MCP_KEY}` });
+  res.json({ mcpUrl: `${baseUrl()}/mcp?key=${process.env.MCP_KEY}` });
 });
 
 // ------------------------------------------------------------------

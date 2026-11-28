@@ -44,13 +44,31 @@ export function Logo({ light = false }) {
 // Not logged in -> goes to /login and comes back here after login.
 function AppShell() {
   const [user, setUser] = useState(null);
+  const [offline, setOffline] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
-    api('/auth/me')
-      .then(setUser)
-      .catch(() => navigate('/login', { replace: true, state: { from: location.pathname } }));
+    let timer;
+    const check = () =>
+      api('/auth/me')
+        .then((u) => {
+          setOffline(false);
+          setUser(u);
+        })
+        .catch((err) => {
+          if (err.status === 401) {
+            // Really logged out: go to login, then come back to this page
+            navigate('/login', { replace: true, state: { from: location.pathname } });
+          } else {
+            // Server restarting or waking up (502/503/network): wait and try again,
+            // instead of wrongly sending the recruiter to the login page
+            setOffline(true);
+            timer = setTimeout(check, 3000);
+          }
+        });
+    check();
+    return () => clearTimeout(timer);
     // Only on first load: the cookie lasts 7 days
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -60,7 +78,13 @@ function AppShell() {
     navigate('/login', { replace: true });
   }
 
-  if (!user) return <div className="boot">Loading SkillCheck…</div>;
+  if (!user) {
+    return (
+      <div className="boot">
+        {offline ? 'Connecting to SkillCheck… the server is starting up, this can take up to a minute.' : 'Loading SkillCheck…'}
+      </div>
+    );
+  }
 
   return (
     <div className="shell">
